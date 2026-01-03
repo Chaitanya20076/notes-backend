@@ -19,13 +19,35 @@ app.get("/", (req, res) => {
 app.get("/api/notes", (req, res) => {
   res.json({ message: "Notes API working" });
 });
-app.post("/create-order", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Canteen reached backend 🎉",
-    body: req.body,
-  });
+import Razorpay from "razorpay";
+
+const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
+
+app.post("/create-order", async (req, res) => {
+  try {
+    const { amount } = req.body;
+
+    const order = await razorpay.orders.create({
+      amount, // already in paise
+      currency: "INR",
+      receipt: "rnsync_" + Date.now(),
+    });
+
+    // 🔥 THIS IS WHAT FRONTEND NEEDS
+    res.json({
+      id: order.id,
+      amount: order.amount,
+      currency: order.currency,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Order creation failed" });
+  }
+});
+
 
 // Port (Render uses process.env.PORT)
 const PORT = process.env.PORT || 5000;
